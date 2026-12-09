@@ -204,8 +204,15 @@ ACTION_SIGNALS_JS = (
         break;
       }
     }
-    for (const a of actionRoot.querySelectorAll('a')) {
-      if (a.hasAttribute('aria-label')) {
+    // Pending is a labeled <a> back to the TARGET's own profile. The action
+    // root can land on sidebar cards or too high, so a labeled anchor to
+    // anyone else's profile (or to no profile) is not evidence.
+    for (const a of actionRoot.querySelectorAll('a[aria-label]')) {
+      let path = '';
+      try { path = new URL(a.getAttribute('href') || '', location.href).pathname; }
+      catch (e) { continue; }
+      const m = path.match(/^\/in\/([^/]+)\/?$/);
+      if (m && decodeURIComponent(m[1]).toLowerCase() === username.toLowerCase()) {
         hasLabeledActionAnchor = true;
         break;
       }
@@ -760,14 +767,6 @@ class ConnectionActions:
                 "You are already connected with this profile.",
                 profile=page_text,
             )
-        if state == "pending":
-            return _connection_result(
-                url,
-                "pending",
-                "A connection request is already pending for this profile.",
-                profile=page_text,
-            )
-
         if state == "incoming_request":
             # Accept clicks the first labeled button in the fingerprinted
             # row. There is deliberately no locale-text fallback: clicking
@@ -820,7 +819,9 @@ class ConnectionActions:
         # has_invite_anchor=False guard is implicit: detect_connection_state
         # only returns "follow_only" after the has_invite_anchor branch
         # has already failed, so reaching this branch already implies it.)
-        if state == "follow_only":
+        # A "pending" read is only a guess until the menu is checked: Connect
+        # hiding under More means there is no pending invitation at all.
+        if state in ("follow_only", "pending"):
             opened = await self._open_more_menu()
             if opened:
                 signals = await self._read_action_signals(username)
@@ -831,6 +832,14 @@ class ConnectionActions:
                 except Exception:
                     logger.debug("Escape after More-menu reread failed", exc_info=True)
                 logger.info("Post-More signals for %s: signals=%s", username, signals)
+
+        if state == "pending" and not signals.has_invite_anchor:
+            return _connection_result(
+                url,
+                "pending",
+                "A connection request is already pending for this profile.",
+                profile=page_text,
+            )
 
         invite_url = (
             "https://www.linkedin.com/preload/custom-invite/"

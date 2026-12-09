@@ -533,8 +533,47 @@ class TestConnectWithPerson:
         # already out: withdrawing it is what the Pending control does.
         mock_nav.assert_not_awaited()
         mock_submit.assert_not_awaited()
-        mock_open_more.assert_not_awaited()
+        # "pending" is only trusted after the More menu showed no Connect.
+        mock_open_more.assert_awaited_once()
         mock_accept.assert_not_awaited()
+
+    async def test_pending_guess_yields_to_invite_anchor_in_more_menu(self, mock_page):
+        """A "pending" read with Connect under More is not pending: the menu
+        is checked first and the invite proceeds."""
+        text = "Frank\n\n· 3rd\n\nFounder\n\nMessage\nMore\n"
+        actions = _actions(mock_page, _reads(text, text))
+
+        with (
+            patch.object(
+                actions,
+                "_read_action_signals",
+                new_callable=AsyncMock,
+                side_effect=[
+                    _signals(compose=True, labeled_anchor=True),
+                    _signals(invite=True, compose=True, labeled_anchor=True),
+                    _signals(),
+                ],
+            ),
+            patch.object(
+                actions, "_open_more_menu", new_callable=AsyncMock, return_value=True
+            ),
+            patch.object(
+                PageNavigator, "_navigate_to_page", new_callable=AsyncMock
+            ) as mock_nav,
+            patch.object(
+                actions, "_dialog_is_open", new_callable=AsyncMock, return_value=True
+            ),
+            patch.object(
+                actions,
+                "_click_dialog_primary_button",
+                new_callable=AsyncMock,
+                return_value=True,
+            ),
+        ):
+            result = await actions.connect_with_person("testuser")
+
+        assert result["status"] == "connected"
+        assert mock_nav.await_count == 1
 
     async def test_returns_incoming_request_accepted(self, mock_page):
         """Structural detection + structural accept click, German locale."""
