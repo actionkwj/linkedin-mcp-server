@@ -69,8 +69,9 @@ class ActionSignals:
     primary action ``<button>`` targeting this person."""
 
     has_labeled_action_anchor: bool
-    """At least one ``<a>`` with an ``aria-label`` attribute exists
-    inside the action root. LinkedIn renders the Pending state as an
+    """At least one ``<a aria-label>`` inside the action root whose href
+    is the target user's own ``/in/{user}/`` profile path (anchors to other
+    profiles, e.g. sidebar cards, do not count). LinkedIn renders the Pending state as an
     ``<a>`` (linking to the profile URL) with an ``aria-label`` like
     "Pending, click to withdraw invitation sent to {Name}", whereas the
     Message anchor carries only ``aria-disabled``. The label *value* is

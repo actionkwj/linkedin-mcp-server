@@ -308,7 +308,23 @@ def pending_top_card(labels: Labels) -> str:
   <div class="actions">
     <a href="/messaging/compose/?profileUrn=urn%3Ali%3Afsd_profile%3ADDD"
       >{labels.message}</a>
-    <a href="https://www.linkedin.com/in/florian/"
+    <a href="https://www.linkedin.com/in/{USER}/"
+      aria-label="{labels.pending}">{labels.pending}</a>
+    <button type="button" aria-expanded="false">{labels.more}</button>
+  </div>
+</section>
+"""
+
+
+def sidebar_labeled_profile_card(labels: Labels) -> str:
+    """A card whose labeled anchor links to *another* profile (not Pending)."""
+    return f"""
+<section class="topcard">
+  <h1>Jane</h1>
+  <div class="actions">
+    <a href="/messaging/compose/?profileUrn=urn%3Ali%3Afsd_profile%3AFFF"
+      >{labels.message}</a>
+    <a href="https://www.linkedin.com/in/someone-else/"
       aria-label="{labels.pending}">{labels.pending}</a>
     <button type="button" aria-expanded="false">{labels.more}</button>
   </div>
@@ -523,6 +539,11 @@ class TestConnectionStateIsStructural:
     )
     async def test_state_is_the_same_in_every_locale(self, dom_page, build, expected):
         await _in_every_locale(dom_page, build, expected, _state)
+
+    async def test_a_labeled_anchor_to_another_profile_is_not_pending(self, dom_page):
+        await _in_every_locale(
+            dom_page, sidebar_labeled_profile_card, "already_connected", _state
+        )
 
     async def test_a_sidebar_invite_for_another_user_is_not_connectable(self, dom_page):
         # The invite anchor is vanityName-scoped, so a mutual-connection card
